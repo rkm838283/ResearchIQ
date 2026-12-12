@@ -1,0 +1,14 @@
+[
+  {
+    "question": "What is the main contribution of this paper?",
+    "expected_topics": ["contribution", "method", "results"]
+  },
+  {
+    "question": "What methodology is used?",
+    "expected_topics": ["method", "dataset", "experiment"]
+  },
+  {
+    "question": "What are the reported limitations?",
+    "expected_topics": ["limitation", "future work"]
+  }
+]
