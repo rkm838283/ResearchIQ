@@ -41,7 +41,7 @@ button { cursor: pointer; }
 .usage-row { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); }
 .usage-row strong { color: #52596a; }
 .usage-bar { height: 5px; margin-top: 9px; border-radius: 99px; background: #edeef3; overflow: hidden; }
-.usage-bar i { display: block; width: 32%; height: 100%; background: var(--purple); border-radius: inherit; }
+.usage-bar i { display: block; height: 100%; background: var(--purple); border-radius: inherit; transition: width 250ms ease; }
 
 .main-content { min-width: 0; padding: 0 32px 32px; }
 .topbar { height: 104px; display: flex; align-items: center; justify-content: space-between; }

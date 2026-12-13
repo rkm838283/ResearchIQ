@@ -6,6 +6,19 @@ import Library from "./pages/Library";
 import Icon from "./components/Icon";
 import { api } from "./services/api";
 
+const STORAGE_DISPLAY_TARGET_BYTES = 100 * 1024 * 1024;
+
+function formatStorage(bytes) {
+  if (bytes >= 1024 * 1024 * 1024) {
+    return `${(bytes / (1024 * 1024 * 1024)).toFixed(1)} GB`;
+  }
+  if (bytes >= 1024 * 1024) {
+    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+  }
+  if (bytes > 0) return `${(bytes / 1024).toFixed(0)} KB`;
+  return "0 MB";
+}
+
 export default function App() {
   const { pathname } = useLocation();
   const [papers, setPapers] = useState([]);
@@ -13,6 +26,14 @@ export default function App() {
   const [citations, setCitations] = useState([]);
   const [libraryLoading, setLibraryLoading] = useState(true);
   const [libraryError, setLibraryError] = useState("");
+  const storageBytes = papers.reduce(
+    (total, paper) => total + (Number(paper.size_bytes) || 0),
+    0,
+  );
+  const storagePercent = Math.min(
+    (storageBytes / STORAGE_DISPLAY_TARGET_BYTES) * 100,
+    100,
+  );
   const pageTitle = pathname === "/library"
     ? "Paper Library"
     : pathname === "/workspace"
@@ -77,8 +98,18 @@ export default function App() {
           <NavLink to="/library"><Icon name="library" /><span>Library</span><b>{papers.length}</b></NavLink>
         </nav>
         <div className="sidebar-footer">
-          <div className="usage-row"><span>Storage</span><strong>{papers.length} papers</strong></div>
-          <div className="usage-bar"><i /></div>
+          <div className="usage-row"><span>Storage</span><strong>{formatStorage(storageBytes)}</strong></div>
+          <div
+            className="usage-bar"
+            role="progressbar"
+            aria-label="Uploaded PDF storage used"
+            aria-valuemin={0}
+            aria-valuemax={STORAGE_DISPLAY_TARGET_BYTES}
+            aria-valuenow={Math.min(storageBytes, STORAGE_DISPLAY_TARGET_BYTES)}
+            title={`${papers.length} papers · ${formatStorage(storageBytes)} used; bar is scaled to 100 MB`}
+          >
+            <i style={{ width: `${storagePercent}%` }} />
+          </div>
         </div>
       </aside>
       <main className="main-content">
