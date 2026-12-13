@@ -52,26 +52,6 @@ button { cursor: pointer; }
   width: 38px; height: 38px; border: 1px solid var(--border); border-radius: 10px;
   background: #fff; color: #70778a; display: grid; place-items: center;
 }
-.avatar { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; background: #262c3b; color: #fff; font-size: 11px; font-weight: 700; }
-.account-actions { position: relative; display: flex; align-items: center; gap: 8px; }
-.account-email { max-width: 190px; overflow: hidden; color: #555d70; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; }
-.auth-config-notice { max-width: 300px; margin: 0; color: #805c11; font-size: 11px; line-height: 1.4; }
-.auth-modes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 4px; border-radius: 9px; background: #f3f4f8; }
-.auth-modes button { min-height: 32px; border: 0; border-radius: 6px; background: transparent; color: #70778a; font-size: 11px; }
-.auth-modes button.active { background: #fff; color: var(--purple-dark); box-shadow: 0 1px 3px rgba(31,35,48,.1); }
-.auth-session-error { margin: 0 0 12px; }
-.auth-page { min-height: 100vh; display: grid; place-items: center; padding: 24px; background: #f5f6fa; }
-.auth-card { width: min(100%, 400px); padding: 32px; border: 1px solid var(--border); border-radius: 16px; background: #fff; box-shadow: 0 12px 40px rgba(31,35,48,.08); display: grid; gap: 14px; }
-.auth-card > .brand-mark { margin-bottom: 4px; }
-.auth-card h1 { margin: 0; font: 700 24px "Manrope"; }
-.auth-card > p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.5; }
-.auth-card label { display: grid; gap: 6px; color: #555d70; font-size: 12px; font-weight: 600; }
-.auth-card input { height: 42px; border: 1px solid var(--border); border-radius: 8px; padding: 0 10px; outline-color: var(--purple); }
-.auth-card .primary-btn { min-height: 42px; }
-.auth-toggle { border: 0; background: transparent; color: var(--purple-dark); font-size: 12px; }
-.auth-error, .auth-message { padding: 10px; border-radius: 8px; font-size: 11px !important; }
-.auth-error { background: #fff0f1; color: #aa3543 !important; }
-.auth-message { background: #eef9f2; color: #387952 !important; }
 .image-loading { min-height: 100px; background: #f2f2f7; border-radius: 6px; }
 .image-load-error { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 14px; color: #a53d4a; font-size: 10px; }
 .image-load-error button { flex: 0 0 auto; border: 1px solid #efcdd1; border-radius: 6px; background: #fff; color: #a53d4a; padding: 5px 8px; font-size: 9px; }
@@ -282,9 +262,6 @@ button { cursor: pointer; }
   .main-content { padding: 0 12px 76px; }
   .topbar { min-height: 78px; height: auto; gap: 8px; flex-wrap: wrap; padding: 8px 0; }
   .topbar-actions { gap: 6px; }
-  .account-actions { gap: 4px; }
-  .account-email { display: none; }
-  .account-actions .secondary-btn { padding: 0 7px; font-size: 10px; }
   .overview-hero { align-items: flex-start; flex-direction: column; padding: 24px; }
   .overview-stats { grid-template-columns: 1fr; }
   .overview-stat { padding: 13px; }

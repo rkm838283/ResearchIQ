@@ -9,7 +9,6 @@ export default function PaperLibrary({
   searchable = false,
   loading = false,
   error = "",
-  showLegacyHint = false,
 }) {
   const [query, setQuery] = useState("");
   const normalizedQuery = query.trim().toLowerCase();
@@ -51,12 +50,6 @@ export default function PaperLibrary({
         <div className="empty-state">
           <Icon name="library" size={28} />
           <p>Your uploaded papers will appear here.</p>
-          {showLegacyHint && (
-            <p>
-              Papers uploaded before sign-in may still belong to the local profile.
-              They must be transferred to this account before they appear here.
-            </p>
-          )}
         </div>
       ) : visiblePapers.length === 0 ? (
         <div className="empty-state"><p>No papers match “{query}”.</p></div>

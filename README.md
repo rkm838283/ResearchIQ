@@ -2,7 +2,7 @@
 
 ResearchIQ is a local-first research-paper workspace for uploading PDFs, asking grounded questions, comparing papers, and inspecting extracted figures and citations.
 
-Workspace conversations are saved in the configured database and scoped to the signed-in account. With a shared PostgreSQL database, each account's history is available after signing in on another device. Use **New chat** to start a separate conversation, the trash button next to a chat to delete it, or **Clear history** to remove all saved chats after confirmation. Deletion cannot be undone. Older browser-saved conversations are migrated to the account's database history the first time it is loaded.
+Workspace conversations are saved in the configured database under the shared `local` profile. Use **New chat** to start a separate conversation, the trash button next to a chat to delete it, or **Clear history** to remove all saved chats after confirmation. Deletion cannot be undone. Older browser-saved conversations are migrated to the database history the first time it is loaded.
 
 ## Structure
 
@@ -43,21 +43,13 @@ Question retrieval uses hybrid semantic and BM25 ranking. With `GEMINI_API_KEY` 
 
 Question responses show extracted figures, tables, or charts only when requested. Figure/table numbers, page references, captions, and retrieved pages are used to select assets, and their source pages are included in citations. Graph/chart requests search extracted tables across selected papers; supported numeric data produces a bar chart or a requested line chart. When multiple tables are equally plausible or data is not chartable, the app avoids guessing, shows a matching paper figure if available, and explains how to narrow the request. Evidence diagrams are generated only for explicit diagram/flowchart/draw requests. Arbitrary image generation, optical interpretation of every complex figure, and all chart types are not supported; extraction quality depends on PDF layout and scan quality.
 
-Paper metadata, retrieval chunks, embeddings, PDFs, extracted text, figure images, and chats are stored in the configured database. Supabase Auth manages accounts and sessions; application data is kept in PostgreSQL internal `researchiq_internal` tables and accessed only by the backend using `DATABASE_URL`. Without `DATABASE_URL`, development falls back to a local SQLite database at `backend\data\vector_db\researchiq.sqlite3`; files are BLOBs in that database, not persistent files under `DATA_DIR`. Upload processing uses a temporary directory that is removed when the request completes. `DATA_DIR` is only a filesystem path for the SQLite fallback and migration tools, never a database URL.
+Paper metadata, retrieval chunks, embeddings, PDFs, extracted text, figure images, and chats are stored in the configured database. With Supabase, the backend connects directly to PostgreSQL using `DATABASE_URL`; no Supabase Auth or frontend Supabase key is needed. Without `DATABASE_URL`, development falls back to local SQLite at `backend\data\vector_db\researchiq.sqlite3`. Files are stored as BLOBs in that database, not persistent files under `DATA_DIR`.
 
-Uploads are deduplicated per signed-in user using a SHA-256 hash of the PDF bytes. Re-uploading the same file returns HTTP 409 and leaves the existing paper unchanged. A paper re-exported or modified into different PDF bytes is treated as a different upload.
+Uploads are deduplicated in the shared local profile using a SHA-256 hash of the PDF bytes. Re-uploading the same file returns HTTP 409 and leaves the existing paper unchanged. A paper re-exported or modified into different PDF bytes is treated as a different upload.
 
-## Accounts and multi-user mode
+## Supabase database setup
 
-### Supabase account setup
-
-1. Create a Supabase project and open **Authentication → Providers → Email**. Enable email/password sign-in and email OTP if you want both login options. Configure the email templates to include the one-time token for code login.
-2. In **Authentication → URL Configuration**, set the site URL to your frontend origin and add the local and deployed frontend origins to the redirect URL allowlist (for local Vite development, `http://localhost:5173/**`).
-3. Copy the project URL and the public anon/publishable key from the Supabase project API settings. Never put a `service_role` or secret key in the frontend.
-4. For local development, create `backend\.env` from `backend\.env.example` and set `SUPABASE_URL`; create `frontend\.env.local` from `frontend\.env.example` and set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`. These values can be the project URL and public anon/publishable key respectively.
-5. Restart both servers. The app shows password sign-in, account creation, and email-code sign-in when the frontend Supabase variables are configured. Supabase access tokens are verified by the backend using the project's JWKS endpoint; each authenticated user's papers and chats are scoped by the verified Supabase user ID.
-
-Existing records owned by `local` remain in the database and are not automatically assigned to a Supabase account. To transfer papers and database files, obtain the account UUID from the Supabase Auth users page, then run `python -m app.transfer_local_papers <user-uuid>` from `backend`. Keep `DATABASE_URL` and local `.env` files private. Only the public anon/publishable key belongs in frontend configuration.
+In the Supabase dashboard, copy the PostgreSQL connection string and set it as `DATABASE_URL` in `backend\.env`. The backend creates its `researchiq_internal` schema automatically and stores paper metadata, chats, PDFs, extracted text, and figures in the database. Keep this database connection string private. The application uses one shared profile and does not provide account sign-in or per-user isolation.
 
 To migrate an existing SQLite library, back up both the SQLite database and the contents of `DATA_DIR` first. Set `DATABASE_URL`, then run these commands from `backend` in order:
 
@@ -70,15 +62,24 @@ The first command copies paper records and chunks; the second copies local PDFs,
 
 Uploaded files are stored in the configured database.
 
-## Docker deployment
+## Deployment
 
-The Compose setup uses Supabase Auth, PostgreSQL, and Tesseract. Production paper files, chat history, and metadata live in PostgreSQL; the backend has no persistent local data volume:
+Deploy the backend as a Python web service and the frontend as a static site. Use a PostgreSQL database (for example, Supabase) so uploaded papers and chats persist across restarts.
 
-1. Copy the root `.env.example` to `.env` and set `DATABASE_URL`, `SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, and the public `APP_ORIGIN`.
-2. Copy `backend\.env.example` to `backend\.env`; set `GEMINI_API_KEY` if Gemini answers/semantic embeddings are desired.
-3. Run `docker compose up --build -d`, then open `http://localhost:8080` (or the configured host).
+**Backend service** (working directory `backend`):
 
-Authentication is always required for application APIs in production. Production mode disables the interactive API docs. Put the deployment behind HTTPS using the hosting platform's TLS/reverse proxy, set `APP_ORIGIN` to the public frontend origin, and keep both `.env` files out of source control. PostgreSQL revision checks refresh each backend's in-memory index when another instance updates the library. Each instance still loads the full metadata/chunk index into memory, so very large libraries may need a dedicated search/index service.
+- Install command: `pip install -r requirements.txt`
+- Start command: `uvicorn app.main:app --host 0.0.0.0 --port $PORT`
+- Set `APP_ENV=production`, `DATABASE_URL`, and `CORS_ORIGINS` to the public frontend origin. Set `GEMINI_API_KEY` if you want Gemini-generated answers; it is optional.
+- Install Tesseract on the service if you need OCR for scanned PDFs.
+
+**Frontend static site** (working directory `frontend`):
+
+- Build command: `npm ci && npm run build`
+- Publish directory: `dist`
+- Set `VITE_API_URL` to the public backend URL before building.
+
+Enable HTTPS for both services. PostgreSQL revision checks refresh each backend's in-memory index when another instance updates the library. Each instance still loads the full metadata/chunk index into memory, so very large libraries may need a dedicated search/index service.
 
 If upgrading a library created before semantic embeddings were enabled, run `python -m app.reindex_embeddings` from `backend` after configuring Gemini (or without a key to create local hash embeddings). Startup does not make embedding API calls; until reindexed, affected chunks use lexical retrieval and the question response reports that degradation. New uploads are embedded at upload time.
 
@@ -94,5 +95,4 @@ npm run dev
 
 The frontend is served at `http://127.0.0.1:5173`.
 
-Set `VITE_API_URL` in `frontend/.env.local` if the backend runs elsewhere.
-Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` in `frontend/.env.local` to enable Supabase sign-in during local development. If they are absent, the frontend runs in local mode and does not provide account-isolated history.
+Set `VITE_API_URL` in `frontend/.env` if the backend runs elsewhere.

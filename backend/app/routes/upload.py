@@ -38,21 +38,44 @@ def load_library(force: bool = False) -> None:
             needs_save = "owner_id" not in saved_paper
             saved_paper.setdefault("owner_id", "local")
             papers[saved_paper["id"]] = saved_paper
-            store.restore(
-                saved_paper["id"],
-                saved_chunks,
-                owner_id=saved_paper["owner_id"],
+            accepted_models = {
+                store.embeddings.model_name,
+                store.embeddings.local_model_name,
+            }
+            needs_reindex = any(
+                store.cached_vector(chunk, accepted_models) is None
+                for chunk in saved_chunks
             )
+            if needs_reindex:
+                saved_chunks = store.add(
+                    saved_paper["id"],
+                    saved_chunks,
+                    owner_id=saved_paper["owner_id"],
+                )
+                repository.save_paper(saved_paper, saved_chunks)
+                if any(chunk.get("embedding_model") == store.embeddings.local_model_name for chunk in saved_chunks):
+                    logger.info(
+                        "Reindexed paper %s with local embeddings where Gemini embeddings were unavailable.",
+                        saved_paper["id"],
+                    )
+            else:
+                store.restore(
+                    saved_paper["id"],
+                    saved_chunks,
+                    owner_id=saved_paper["owner_id"],
+                )
+            if needs_save and not needs_reindex:
+                repository.save_paper(saved_paper, saved_chunks)
+            if needs_reindex:
+                continue
             if any(
-                chunk.get("embedding_model") != store.embeddings.model_name
+                chunk.get("embedding_model") not in accepted_models
                 for chunk in saved_chunks
             ):
                 logger.warning(
-                    "Paper %s has outdated embeddings; run `python -m app.reindex_embeddings` to refresh them.",
+                    "Paper %s has embeddings for an inactive model; run `python -m app.reindex_embeddings` to refresh them.",
                     saved_paper["id"],
                 )
-            if needs_save:
-                repository.save_paper(saved_paper, saved_chunks)
         _library_revision = repository.get_revision()
         _library_loaded = True
 

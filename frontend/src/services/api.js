@@ -1,15 +1,8 @@
-import { supabase } from "./supabase";
-
 export const API_URL = import.meta.env.VITE_API_URL
   || (import.meta.env.DEV ? "http://127.0.0.1:8000" : "");
 
 async function request(path, options = {}) {
   const headers = new Headers(options.headers || {});
-  const { data: { session }, error } = supabase
-    ? await supabase.auth.getSession()
-    : { data: { session: null }, error: null };
-  if (error) throw error;
-  if (session?.access_token) headers.set("Authorization", `Bearer ${session.access_token}`);
   const response = await fetch(`${API_URL}${path}`, { ...options, headers });
   if (!response.ok) {
     const body = await response.json().catch(() => ({}));
@@ -22,13 +15,7 @@ async function request(path, options = {}) {
 }
 
 async function requestBlob(path) {
-  const headers = new Headers();
-  const { data: { session }, error } = supabase
-    ? await supabase.auth.getSession()
-    : { data: { session: null }, error: null };
-  if (error) throw error;
-  if (session?.access_token) headers.set("Authorization", `Bearer ${session.access_token}`);
-  const response = await fetch(`${API_URL}${path}`, { headers });
+  const response = await fetch(`${API_URL}${path}`);
   if (!response.ok) {
     const error = new Error(`Image request failed (${response.status})`);
     error.status = response.status;

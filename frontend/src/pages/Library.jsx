@@ -10,7 +10,6 @@ export default function Library({
   onDelete,
   loading,
   error,
-  showLegacyHint,
 }) {
   return (
     <div className="library-page">
@@ -38,7 +37,6 @@ export default function Library({
           searchable
           loading={loading}
           error={error}
-          showLegacyHint={showLegacyHint}
         />
       </div>
     </div>

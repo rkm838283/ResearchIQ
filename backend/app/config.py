@@ -6,8 +6,6 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 class Settings(BaseSettings):
     app_name: str = "ResearchIQ"
     app_env: str = "development"
-    require_auth: bool = False
-    supabase_url: str = ""
     database_url: str = ""
     storage_backend: Literal["database"] = "database"
     gemini_api_key: str = ""
@@ -20,14 +18,6 @@ class Settings(BaseSettings):
     tesseract_cmd: str = ""
     tesseract_lang: str = "eng"
     cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
-
-    @property
-    def auth_is_required(self) -> bool:
-        return (
-            self.require_auth
-            or bool(self.supabase_url)
-            or self.app_env.lower() in {"production", "prod"}
-        )
 
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 

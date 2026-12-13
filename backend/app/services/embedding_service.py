@@ -18,8 +18,12 @@ class EmbeddingService:
         return (
             settings.gemini_embedding_model
             if settings.gemini_api_key and settings.embedding_provider == "gemini"
-            else f"local-hash-{self.dimensions}-v1"
+            else self.local_model_name
         )
+
+    @property
+    def local_model_name(self) -> str:
+        return f"local-hash-{self.dimensions}-v1"
 
     def embed(self, text: str, task_type: str = "RETRIEVAL_QUERY") -> np.ndarray:
         return self.embed_many([text], task_type=task_type)[0]
@@ -62,6 +66,15 @@ class EmbeddingService:
             )
         norms = np.linalg.norm(matrix, axis=1, keepdims=True)
         return np.divide(matrix, norms, out=np.zeros_like(matrix), where=norms != 0)
+
+    def embed_local(self, text: str) -> np.ndarray:
+        return self._local_embed(text)
+
+    def embed_many_local(self, texts: Iterable[str]) -> np.ndarray:
+        texts = list(texts)
+        if not texts:
+            return np.empty((0, self.dimensions), dtype=np.float32)
+        return np.vstack([self._local_embed(text) for text in texts])
 
     @classmethod
     def _local_embed(cls, text: str) -> np.ndarray:

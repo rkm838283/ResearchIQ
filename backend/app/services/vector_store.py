@@ -51,25 +51,34 @@ class VectorStore:
         self._vectors.clear()
         self.last_search_warning = None
 
+    def cached_vector(self, chunk: dict, accepted_models: set[str]):
+        cached = chunk.get("embedding")
+        if (
+            chunk.get("embedding_model") not in accepted_models
+            or not isinstance(cached, list)
+            or len(cached) != self.embeddings.dimensions
+        ):
+            return None
+        try:
+            candidate = np.asarray(cached, dtype=np.float32)
+        except (TypeError, ValueError):
+            return None
+        return candidate if np.isfinite(candidate).all() else None
+
     def restore(self, paper_id: str, chunks: List[dict], owner_id: str = "local") -> None:
-        model_name = self.embeddings.model_name
+        accepted_models = {
+            self.embeddings.model_name,
+            self.embeddings.local_model_name,
+        }
         for chunk in chunks:
-            cached = chunk.get("embedding")
-            vector = None
-            if (
-                chunk.get("embedding_model") == model_name
-                and isinstance(cached, list)
-                and len(cached) == self.embeddings.dimensions
-            ):
-                candidate = np.asarray(cached, dtype=np.float32)
-                if np.isfinite(candidate).all():
-                    vector = candidate
+            embedding_model = chunk.get("embedding_model")
+            vector = self.cached_vector(chunk, accepted_models)
             self.records.append({
                 "paper_id": paper_id,
                 "owner_id": owner_id,
                 "text": chunk["text"],
                 "page": chunk["page"],
-                "embedding_model": chunk.get("embedding_model"),
+                "embedding_model": embedding_model,
             })
             self._tokens.append(self._tokenize(chunk["text"]))
             self._vectors.append(vector)
@@ -81,29 +90,34 @@ class VectorStore:
         owner_id: str = "local",
     ) -> List[dict]:
         model_name = self.embeddings.model_name
+        local_model_name = self.embeddings.local_model_name
+        accepted_models = {model_name, local_model_name}
         prepared_chunks = [dict(chunk) for chunk in chunks]
         missing_indices = []
         vectors = [None] * len(prepared_chunks)
         for index, chunk in enumerate(prepared_chunks):
-            cached = chunk.get("embedding")
-            if (
-                chunk.get("embedding_model") == model_name
-                and isinstance(cached, list)
-                and len(cached) == self.embeddings.dimensions
-            ):
-                vectors[index] = np.asarray(cached, dtype=np.float32)
-            else:
+            vectors[index] = self.cached_vector(chunk, accepted_models)
+            if vectors[index] is None:
                 missing_indices.append(index)
 
         if missing_indices:
-            generated = self.embeddings.embed_many([
-                prepared_chunks[index]["text"] for index in missing_indices
-            ])
+            missing_texts = [prepared_chunks[index]["text"] for index in missing_indices]
+            generated_model = model_name
+            try:
+                generated = self.embeddings.embed_many(missing_texts)
+            except RuntimeError as exc:
+                generated = self.embeddings.embed_many_local(missing_texts)
+                generated_model = local_model_name
+                logger.warning(
+                    "Could not create Gemini embeddings for paper %s; using local embeddings: %s",
+                    paper_id,
+                    str(exc),
+                )
             for vector_index, chunk_index in enumerate(missing_indices):
                 vector = generated[vector_index]
                 vectors[chunk_index] = vector
                 prepared_chunks[chunk_index]["embedding"] = vector.tolist()
-                prepared_chunks[chunk_index]["embedding_model"] = model_name
+                prepared_chunks[chunk_index]["embedding_model"] = generated_model
 
         for chunk, vector in zip(prepared_chunks, vectors):
             self.records.append({
@@ -111,7 +125,7 @@ class VectorStore:
                 "owner_id": owner_id,
                 "text": chunk["text"],
                 "page": chunk["page"],
-                "embedding_model": model_name,
+                "embedding_model": chunk.get("embedding_model", model_name),
             })
             self._tokens.append(self._tokenize(chunk["text"]))
             self._vectors.append(vector)
@@ -181,12 +195,29 @@ class VectorStore:
             lexical_scores[index] = score
             matched_by_index[index] = matched_terms
 
-        try:
-            query_vector = self.embeddings.embed(query, task_type="RETRIEVAL_QUERY")
-        except RuntimeError as exc:
-            query_vector = None
-            warnings.append("Gemini embeddings are unavailable; keyword retrieval was used.")
-            logger.warning("Gemini embeddings are unavailable during search: %s", str(exc))
+        query_vectors = {}
+        candidate_models = {
+            record.get("embedding_model")
+            for index, record, _ in candidates
+            if self._vectors[index] is not None
+        }
+        active_model = self.embeddings.model_name
+        local_model = self.embeddings.local_model_name
+        if active_model == local_model and local_model in candidate_models:
+            query_vectors[local_model] = self.embeddings.embed_local(query)
+        elif active_model in candidate_models:
+            try:
+                query_vectors[active_model] = self.embeddings.embed(
+                    query,
+                    task_type="RETRIEVAL_QUERY",
+                )
+            except RuntimeError as exc:
+                warnings.append(
+                    "Gemini query embeddings are unavailable; local vectors and keyword matches were used."
+                )
+                logger.warning("Gemini embeddings are unavailable during search: %s", str(exc))
+        if active_model != local_model and local_model in candidate_models:
+            query_vectors[local_model] = self.embeddings.embed_local(query)
         if warnings:
             self.last_search_warning = " ".join(warnings)
             logger.warning(self.last_search_warning)
@@ -194,6 +225,7 @@ class VectorStore:
         ranked = []
         for index, record, _ in candidates:
             vector = self._vectors[index]
+            query_vector = query_vectors.get(record.get("embedding_model"))
             semantic_score = (
                 float(vector @ query_vector)
                 if vector is not None and query_vector is not None
