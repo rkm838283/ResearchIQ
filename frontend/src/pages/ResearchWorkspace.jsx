@@ -1,6 +1,7 @@
 import Comparison from "../components/Comparison";
 import CitationViewer from "../components/CitationViewer";
 import Chat from "../components/Chat";
+import VisualSearch from "../components/VisualSearch";
 
 export default function ResearchWorkspace({
   papers,
@@ -32,6 +33,7 @@ export default function ResearchWorkspace({
           />
         </div>
         <div className="workspace-tools">
+          <VisualSearch key={JSON.stringify([selectedIds, papers.map(p => p.id)])} selectedIds={selectedIds} />
           <Comparison selectedIds={selectedIds} papers={papers} />
           <CitationViewer citations={citations} />
         </div>

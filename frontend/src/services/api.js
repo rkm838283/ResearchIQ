@@ -25,6 +25,13 @@ async function requestBlob(path) {
 }
 
 export const api = {
+  visualSearch: (text, image, ids) => {
+    const body = new FormData();
+    if (image) body.append("image", image);
+    else body.append("text", text);
+    ids.forEach(id => body.append("paper_ids", id));
+    return request("/api/visual-search", { method: "POST", body });
+  },
   health: () => request("/api/health"),
   papers: () => request("/api/papers"),
   upload: (file) => {

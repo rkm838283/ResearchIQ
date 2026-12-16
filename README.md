@@ -25,6 +25,19 @@ uvicorn app.main:app --reload
 
 API documentation is available at `http://127.0.0.1:8000/docs`.
 
+### Visual search
+
+Open **Research workspace → Visual search**. Select papers in the library to limit results, or leave the selection empty to search the whole library.
+
+- **Find figures by description** ranks extracted images using a short English phrase such as "a microscope image of cells".
+- **Find figures and text by image** accepts a JPEG, PNG or WebP up to 8 MB and 16 megapixels. It returns similar figures and related passages with source pages. The query image is processed locally and is not saved to the library.
+
+FastEmbed loads the paired Qdrant CLIP ViT-B/32 ONNX models into `DATA_DIR/clip` on first use (roughly 600 MB from Hugging Face). After both downloads, set `HF_HUB_OFFLINE=1` in the server process environment to force offline model loading. No Gemini key is required for visual search.
+
+First search indexes existing and new papers on demand. The first image query also indexes short text spans. Normalized 512-dimensional vectors are cached in the configured database with the paper. These are separate from the embeddings used by chat. Initial indexing can take time on CPU. Each search returns up to six nearest neighbors per category. Similarity scores are rankings, not probabilities. Check the source page, especially for technical diagrams and small labels. CLIP truncates long descriptions at 77 tokens.
+
+Send multipart form data to `POST /api/visual-search` with either `text` or `image`, plus optional repeated `paper_ids` fields. The response contains `figures`, `passages` and a count of `skipped` figures.
+
 ### Scanned PDFs (OCR)
 
 OCR uses the Tesseract executable in addition to the Python packages above. On Windows, install Tesseract OCR and either add its install directory to `PATH` or set `TESSERACT_CMD` in `backend\.env` to the full executable path, for example:

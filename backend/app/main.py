@@ -3,7 +3,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.config import settings
-from app.routes import upload, question, comparison, papers, chats
+from app.routes import upload, question, comparison, papers, chats, visual_search
 
 production = settings.app_env.lower() in {"production", "prod"}
 
@@ -49,6 +49,7 @@ app.include_router(question.router)
 app.include_router(comparison.router)
 app.include_router(papers.router)
 app.include_router(chats.router)
+app.include_router(visual_search.router)
 
 
 @app.get("/api/health")
