@@ -34,6 +34,7 @@ export const api = {
   },
   health: () => request("/api/health"),
   papers: () => request("/api/papers"),
+  bibliography: id => request(`/api/papers/${encodeURIComponent(id)}/bibliography`),
   upload: (file) => {
     const form = new FormData();
     form.append("file", file);

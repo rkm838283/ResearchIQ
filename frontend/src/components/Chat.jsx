@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { api } from "../services/api";
 import Icon from "./Icon";
 import AnswerVisuals from "./AnswerVisuals";
+import Publication from "./Publication";
 
 function createChat() {
   return {
@@ -340,7 +341,9 @@ export default function Chat({ papers, selectedIds, onCitations, storageKey = "l
                     <div className="citation" key={citationIndex}>
                       <span>[{citation.source_id || citationIndex + 1}]</span>
                       <div>
-                        <strong>{citation.title}</strong>
+                        <strong>{papers.find(p => p.id === citation.paper_id)?.title || citation.title}</strong>
+                        <small>{[citation.authors?.join("; "), citation.year].filter(Boolean).join(" · ")}</small>
+                        {availablePaperIds.has(citation.paper_id) && <Publication id={citation.paper_id} page={citation.page} />}
                         <small>Page {citation.page}</small>
                         {citation.excerpt && <small>{citation.excerpt}</small>}
                       </div>

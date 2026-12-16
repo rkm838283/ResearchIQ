@@ -35,7 +35,7 @@ export default function ResearchWorkspace({
         <div className="workspace-tools">
           <VisualSearch key={JSON.stringify([selectedIds, papers.map(p => p.id)])} selectedIds={selectedIds} />
           <Comparison selectedIds={selectedIds} papers={papers} />
-          <CitationViewer citations={citations} />
+          <CitationViewer citations={citations} papers={papers} />
         </div>
       </div>
     </div>

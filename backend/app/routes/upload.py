@@ -10,6 +10,7 @@ from app.config import settings
 from app.models.schemas import Paper
 from app.services.auth import current_user_id
 from app.services.pdf_extractor import extract_pdf
+from app.services.bibliography import publication
 from app.services.chunker import chunk_pages
 from app.services.image_analyzer import extract_figures
 from app.services.table_extractor import extract_tables
@@ -37,6 +38,13 @@ def load_library(force: bool = False) -> None:
         for saved_paper, saved_chunks in saved_papers:
             needs_save = "owner_id" not in saved_paper
             saved_paper.setdefault("owner_id", "local")
+            if "doi" not in saved_paper:
+                first = next((c["text"] for c in saved_chunks if c["page"] == 1), "")
+                details = publication(saved_paper.get("title"), saved_paper.get("authors"),
+                                      saved_paper.get("filename") or "document.pdf", first)
+                for key, value in details.items():
+                    if key == "title" or not saved_paper.get(key):
+                        saved_paper[key] = value
             papers[saved_paper["id"]] = saved_paper
             accepted_models = {
                 store.embeddings.model_name,
@@ -227,6 +235,11 @@ async def _process_upload(
         file_storage.upload_files(files_to_upload)
         uploaded_keys.extend(object_key for _source, object_key in files_to_upload)
         paper_data = paper.model_dump()
+        paper_data.update(publication(
+            paper.title, paper.authors, paper.filename,
+            extracted["pages"][0]["text"] if extracted["pages"] else "",
+            extracted.get("publication_metadata"),
+        ))
         paper_data["pdf_storage_key"] = paper_key
         paper_data["text_storage_key"] = text_key
         paper_data["content_hash"] = content_hash

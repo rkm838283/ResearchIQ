@@ -1,5 +1,6 @@
 import { useState } from "react";
 import Icon from "./Icon";
+import Publication from "./Publication";
 
 export default function PaperLibrary({
   papers,
@@ -65,6 +66,7 @@ export default function PaperLibrary({
                 </div>
                 <span className="checkbox">{selectedIds.includes(paper.id) ? "✓" : ""}</span>
               </button>
+              <Publication id={paper.id} />
               <button className="icon-button delete-button" title="Remove paper"
                 onClick={() => onDelete(paper.id)}>×</button>
             </article>

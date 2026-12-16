@@ -272,13 +272,14 @@ class GeminiService:
 
                 genai.configure(api_key=settings.gemini_api_key)
                 model = genai.GenerativeModel(settings.gemini_model)
+                titles = {p["id"]: p["title"] for p in papers}
                 source_text = "\n\n".join(
-                    f"[{item['paper_id']} page {item['page']}]\n{item['text']}"
+                    f"[{titles[item['paper_id']]} page {item['page']}]\n{item['text']}"
                     for item in context
                 )
                 prompt = (
                     f"Compare these research papers on {aspect}, using only the supplied "
-                    "passages. Separate evidence by paper, cite page numbers, and state "
+                    "passages. Cite each paper by its supplied title and page number, and state "
                     "when a detail is not available. Do not infer unsupported facts.\n\n"
                     + source_text
                 )

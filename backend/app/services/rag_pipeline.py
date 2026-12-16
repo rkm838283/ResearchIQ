@@ -14,6 +14,7 @@ def build_citations(results: List[dict], papers: Dict[str, dict]) -> List[dict]:
             "source_id": f"S{len(citations) + 1}",
             "paper_id": item["paper_id"],
             "title": paper["title"] if paper else item["paper_id"],
+            **{k: (paper or {}).get(k) for k in ("authors", "year", "journal", "publisher", "doi", "url")},
             "page": item["page"],
             "excerpt": " ".join(item["text"].split())[:500],
         })

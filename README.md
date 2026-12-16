@@ -25,6 +25,12 @@ uvicorn app.main:app --reload
 
 API documentation is available at `http://127.0.0.1:8000/docs`.
 
+### Citations and references
+
+Choose **Cite & references** on a paper in the library or on a chat citation. Copy an APA or IEEE draft, download BibTeX, or expand the bibliography extracted from the paper. **Open PDF** opens the stored upload in a new tab. Citation links request the cited PDF page in browsers that support page fragments.
+
+New uploads use PDF document properties, XMP and first-page text. Older records use their saved metadata and extracted text. DOI links, arXiv identifiers and explicit paper URLs are taken from the document without external verification. Check generated citations before submitting them. Unusual bylines, multi-column layouts, OCR errors and unnumbered bibliographies can produce incomplete or incorrectly grouped references. Bibliography entries identify works mentioned by the authors and are separate from the pages retrieved to answer a question.
+
 ### Visual search
 
 Open **Research workspace → Visual search**. Select papers in the library to limit results, or leave the selection empty to search the whole library.

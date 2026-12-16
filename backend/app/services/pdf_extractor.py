@@ -1,6 +1,7 @@
 from pathlib import Path
 from typing import Dict
 from PyPDF2 import PdfReader
+from app.services.bibliography import xmp_fields
 
 from app.services.ocr_service import ocr_available, ocr_page
 
@@ -50,9 +51,18 @@ def extract_pdf(path: Path) -> Dict:
     else:
         metadata_title = getattr(metadata, "title", None)
         metadata_author = getattr(metadata, "author", None)
-    title = str(metadata_title or path.stem).strip()
+    fields = dict(metadata) if isinstance(metadata, dict) else {}
+    if hasattr(reader, "trailer"):
+        try:
+            root = reader.trailer["/Root"]
+            if "/Metadata" in root:
+                fields.update(xmp_fields(root["/Metadata"].get_data()))
+        except Exception:
+            warnings.append("Embedded publication metadata could not be read.")
+    title = str(fields.get("title") or metadata_title or path.stem).strip()
     author = str(metadata_author or "").strip()
     return {
+        "publication_metadata": fields,
         "title": title,
         "authors": [author] if author else [],
         "page_count": len(reader.pages),

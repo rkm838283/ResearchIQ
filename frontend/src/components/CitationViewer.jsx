@@ -1,4 +1,6 @@
-export default function CitationViewer({ citations = [] }) {
+import Publication from "./Publication";
+
+export default function CitationViewer({ citations = [], papers = [] }) {
   return (
     <section className="panel citation-panel">
       <div className="panel-heading">
@@ -14,7 +16,9 @@ export default function CitationViewer({ citations = [] }) {
         <div className="source-card" key={index}>
           <span>[{citation.source_id || index + 1}]</span>
           <div>
-            <strong>{citation.title}</strong>
+            <strong>{papers.find(p => p.id === citation.paper_id)?.title || citation.title}</strong>
+            <small>{[citation.authors?.join("; "), citation.year, citation.journal].filter(Boolean).join(" · ")}</small>
+            <Publication id={citation.paper_id} page={citation.page} />
             <small>Page {citation.page}</small>
             {citation.excerpt && <p>{citation.excerpt}</p>}
           </div>

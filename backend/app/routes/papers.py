@@ -1,4 +1,6 @@
 import mimetypes
+import re
+from app.services.bibliography import formats, references, publication, doi_in
 from fastapi import APIRouter, HTTPException, Depends
 from fastapi.responses import Response
 from app.routes.upload import library_dependency, papers, store
@@ -32,6 +34,38 @@ def get_paper(
     if not paper or paper.get("owner_id", "local") != owner_id:
         raise HTTPException(status_code=404, detail="Paper not found")
     return paper
+
+
+@router.get("/{paper_id}/pdf")
+def source_pdf(paper: dict = Depends(get_paper), owner: str = Depends(current_user_id)):
+    key = paper.get("pdf_storage_key") or file_storage.paper_key(paper["id"], owner)
+    try:
+        data = file_storage.read_bytes(key)
+    except FileNotFoundError:
+        raise HTTPException(404, "Original PDF unavailable")
+    return Response(data, media_type="application/pdf", headers={
+        "Content-Disposition": 'inline; filename="source.pdf"', "Cache-Control": "private, no-store",
+    })
+
+
+@router.get("/{paper_id}/bibliography")
+def bibliography(paper: dict = Depends(get_paper), owner: str = Depends(current_user_id)):
+    key = paper.get("text_storage_key") or file_storage.text_key(paper["id"], owner)
+    try:
+        text = file_storage.read_bytes(key).decode("utf-8", errors="replace")
+    except FileNotFoundError:
+        text = ""
+    parts = re.split(r"(?m)^\[Page (\d+)\]\r?\n", text)
+    pages = [{"page": int(n), "text": content} for n, content in zip(parts[1::2], parts[2::2])]
+    details = publication(paper["title"], paper.get("authors"), paper.get("filename") or "document.pdf",
+                          pages[0]["text"] if pages else "")
+    for field in details:
+        if paper.get(field):
+            details[field] = paper[field]
+    refs = references(pages)
+    for ref in refs:
+        ref["doi"] = doi_in(ref["text"])
+    return {**details, **formats({**details, "id": paper["id"]}), "references": refs}
 
 
 @router.get("/{paper_id}/figures/{figure_index}")
